@@ -37,11 +37,21 @@ jobs:
       changed: ${{ steps.check.outputs.changed }}
       cache_key: ${{ steps.fp.outputs.cache_key }}
     steps:
+      - name: CI read App token
+        id: ci_read
+        continue-on-error: true
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: Iv23liMXBU0JKr2Yxqcj
+          private-key: ${{ secrets.CI_READ_APP_KEY }}
+          owner: signalwire
+          repositories: porting-sdk
+
       - name: Fingerprint input HEAD SHAs (port + porting-sdk + python)
         id: fp
         env:
           GH_TOKEN: ${{ github.token }}
-          PSDK_TOKEN: ${{ secrets.PORTING_SDK_TOKEN }}
+          PSDK_TOKEN: ${{ steps.ci_read.outputs.token }}
         run: |
           set -euo pipefail
           port_sha='${{ github.sha }}'
@@ -81,6 +91,16 @@ jobs:
         with:
           path: signalwire-cpp
 
+      - name: CI read App token
+        id: ci_read
+        continue-on-error: true
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: Iv23liMXBU0JKr2Yxqcj
+          private-key: ${{ secrets.CI_READ_APP_KEY }}
+          owner: signalwire
+          repositories: porting-sdk
+
       - name: Checkout porting-sdk (mock servers + audit scripts + EMISSION corpus)
         uses: actions/checkout@v7
         with:
@@ -90,7 +110,7 @@ jobs:
           # to a wave branch to test a coordinated porting-sdk change, declared on the PR
           # (see porting-sdk/COORDINATED_PASS.md). No revert commit.
           ref: ${{ vars.PORTING_SDK_REF || 'main' }}
-          token: ${{ secrets.PORTING_SDK_TOKEN }}
+          token: ${{ steps.ci_read.outputs.token }}
 
       # The EMISSION gate compares this port's to_value() output
       # (tools/emit_corpus) against the signalwire-python oracle (FunctionResult),
